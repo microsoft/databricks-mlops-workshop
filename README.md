@@ -173,7 +173,7 @@ Open a PR into `dev`, then promote through `main` (staging) and a release (prod)
 
 Promote **code, not models**: deploy the same reviewed bundle to `dev`, `staging`, and `prod`, each with its own catalog and data. Training runs separately in each environment.
 
-**Public repo defaults:** automatic deployments are intentionally disabled so a push or tag cannot deploy real resources. [CD](.github/workflows/cd.yml) supports manual dispatch; enable its push/tag triggers when adopting this workflow in a real environment. [CI](.github/workflows/ci.yml) currently checks generated `src/` on PRs and pushes to `main`; linting is disabled and PR bundle validation is not configured. The production setup below includes those checks and deployment gates.
+**Public repo defaults:** [CD](.github/workflows/cd.yml.example) is a non-executable example, so neither automatic nor manual runs can deploy real resources. When adopting it in a real environment, configure GitHub Environment deployment branch/tag restrictions before renaming it to `cd.yml` and enabling its push/tag triggers. [CI](.github/workflows/ci.yml) currently checks generated `src/` on PRs and pushes to `main`; linting is disabled and PR bundle validation is not configured. The production setup below includes those checks and deployment gates.
 
 ### Branching model (multi-env with a release branch)
 
