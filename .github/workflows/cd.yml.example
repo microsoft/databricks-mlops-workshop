@@ -1,6 +1,7 @@
 name: CD (deploy Declarative Automation Bundle)
 
-# Continuous deployment for the Declarative Automation Bundle (DAB).
+# Non-executable example of continuous deployment for the Declarative Automation Bundle (DAB).
+# GitHub Actions does not run .example files.
 #
 # Promotion model (multi-env with a release branch):
 #
