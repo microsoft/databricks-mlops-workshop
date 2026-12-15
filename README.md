@@ -86,6 +86,20 @@ Feature tables, registered models, predictions, and monitoring metrics go to `fr
 
 The [instructor-only ingestion job](resources/data-ingestion-workflow.yml) loads CSV/JSON with schemas and audit columns, then cleans, types, deduplicates, and joins the data. Its [notebooks](solution/data_ingestion/) accept catalog/schema/volume overrides through `dbutils.widgets`. Attendees use the resulting silver/gold tables, not the raw files.
 
+Use only the synthetic dataset linked above; do not upload real cardholder data. Card
+numbers (`card_number`) and CVVs (`cvv`) are discarded before the Bronze cards table
+is written. The remaining card attributes, IDs, and audit columns are preserved.
+
+**Existing deployments:** rerunning ingestion removes these columns from the current
+Bronze cards table, but an overwrite does not erase older Delta versions. If real
+cardholder data was previously loaded, restrict access to the affected table and
+landing files immediately. Have the data owner remove the sensitive landing files
+and purge historical table data using the
+[Delta data-removal guidance](https://docs.databricks.com/aws/en/delta/vacuum),
+observing retention requirements and coordinating with active readers and writers.
+Include retained logs, backups, and other copies in that cleanup; this code change
+does not purge them.
+
 ## The ML Use Case: Fraud Detection
 
 Every lab uses the same **binary classification** problem: predict `is_fraud` (true/false, from `train_fraud_labels`) for each `transaction_id`, using the joined transaction, card, client, and merchant-category attributes in gold `transactions_enriched`.
@@ -173,7 +187,7 @@ Open a PR into `dev`, then promote through `main` (staging) and a release (prod)
 
 Promote **code, not models**: deploy the same reviewed bundle to `dev`, `staging`, and `prod`, each with its own catalog and data. Training runs separately in each environment.
 
-**Public repo defaults:** automatic deployments are intentionally disabled so a push or tag cannot deploy real resources. [CD](.github/workflows/cd.yml) supports manual dispatch; enable its push/tag triggers when adopting this workflow in a real environment. [CI](.github/workflows/ci.yml) currently checks generated `src/` on PRs and pushes to `main`; linting is disabled and PR bundle validation is not configured. The production setup below includes those checks and deployment gates.
+**Public repo defaults:** automatic deployments are intentionally disabled so a push or tag cannot deploy real resources. [CD](.github/workflows/cd.yml) supports manual dispatch; enable its push/tag triggers when adopting this workflow in a real environment. [CI](.github/workflows/ci.yml) currently checks generated `src/` and runs the card-ingestion regression test on PRs and pushes to `main`; linting is disabled and PR bundle validation is not configured. The production setup below includes those checks and deployment gates.
 
 ### Branching model (multi-env with a release branch)
 

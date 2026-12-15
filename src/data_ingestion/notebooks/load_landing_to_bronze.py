@@ -8,6 +8,7 @@
 # MAGIC
 # MAGIC - explicit schemas, no inference;
 # MAGIC - audit columns (ingest timestamp, ingest date, source file);
+# MAGIC - card numbers and CVVs excluded before writing Bronze;
 # MAGIC - minimal transformation, so the shape stays close to the source.
 # MAGIC
 # MAGIC | Layer | Location |
@@ -91,6 +92,7 @@ transactions_schema = StructType(
     ]
 )
 
+# Keep the full CSV schema for positional parsing; discard PAN and CVV before storage.
 cards_schema = StructType(
     [
         StructField("id", LongType(), True),
@@ -148,7 +150,7 @@ transactions_bronze_df = read_csv_with_audit(transactions_path, transactions_sch
 )
 logger.info("Read transactions from %s", transactions_path)
 
-cards_bronze_df = read_csv_with_audit(cards_path, cards_schema)
+cards_bronze_df = read_csv_with_audit(cards_path, cards_schema).drop("card_number", "cvv")
 logger.info("Read cards from %s", cards_path)
 
 users_bronze_df = read_csv_with_audit(users_path, users_schema)
@@ -225,11 +227,11 @@ logger.info("Written %s", fraud_labels_fqn)
 
 # COMMAND ----------
 
-# Governance: table-level comments so the raw layer is self-documenting. Bronze keeps
-# source fidelity, so individual columns are not commented here; that happens in silver.
+# Governance: table-level comments so the raw layer is self-documenting.
+# Individual column comments are added in silver.
 bronze_table_comments = {
     transactions_fqn: "Bronze: raw card transactions ingested as-is from the landing volume, plus audit columns.",
-    cards_fqn: "Bronze: raw card metadata ingested as-is from the landing volume, plus audit columns.",
+    cards_fqn: "Bronze: card metadata excluding card numbers and CVVs, plus audit columns.",
     users_fqn: "Bronze: raw cardholder data ingested as-is from the landing volume, plus audit columns.",
     mcc_codes_fqn: "Bronze: raw Merchant Category Code lookup ingested as-is, plus audit columns.",
     fraud_labels_fqn: "Bronze: raw fraud labels ingested as-is from the landing volume, plus audit columns.",
