@@ -127,7 +127,10 @@ def publish(name, df, key, description):
         fe.create_table(name=name, primary_keys=[key], df=df, description=description)
     else:
         fe.write_table(name=name, df=df, mode="merge")
-    spark.sql(f"ALTER TABLE {name} SET TBLPROPERTIES (delta.enableChangeDataFeed = true)")
+    spark.sql(
+        "ALTER TABLE IDENTIFIER(:table_name) SET TBLPROPERTIES (delta.enableChangeDataFeed = true)",
+        args={"table_name": name},
+    )
 
 
 publish(card_feature_table, card_features, "card_id", "Per-card fraud features keyed by card_id.")
@@ -208,7 +211,7 @@ print(f"Wrote {split_table}: ~70/15/15 train/validation/test, grouped by client 
 # On-demand feature functions are UC Python UDFs. Training and serving call the same
 # functions, so there is no train/serve skew. Four are provided; the first (ff_is_night) is
 # the exercise.
-schema_fqn = f"{catalog_name}.{ml_schema}"
+schema_fqn = ".".join(f"`{part.replace('`', '``')}`" for part in (catalog_name, ml_schema))
 
 # TODO-BEGIN: register the ff_is_night on-demand feature function as a UC Python UDF
 # HINT: CREATE OR REPLACE FUNCTION {schema_fqn}.ff_is_night(transaction_hour INT) RETURNS BOOLEAN
@@ -292,9 +295,15 @@ CLIENT_COMMENTS = {
     "current_age": "Cardholder current age in years.",
 }
 for column, text in CARD_COMMENTS.items():
-    spark.sql(f"ALTER TABLE {card_feature_table} ALTER COLUMN {column} COMMENT '{text}'")
+    spark.sql(
+        f"ALTER TABLE IDENTIFIER(:table_name) ALTER COLUMN {column} COMMENT '{text}'",
+        args={"table_name": card_feature_table},
+    )
 for column, text in CLIENT_COMMENTS.items():
-    spark.sql(f"ALTER TABLE {client_feature_table} ALTER COLUMN {column} COMMENT '{text}'")
+    spark.sql(
+        f"ALTER TABLE IDENTIFIER(:table_name) ALTER COLUMN {column} COMMENT '{text}'",
+        args={"table_name": client_feature_table},
+    )
 
 # COMMAND ----------
 
