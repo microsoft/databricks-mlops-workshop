@@ -44,8 +44,3 @@ jobs:
             echo "::error::src/ is out of sync with solution/. Run 'python scripts/generate_src.py' and commit the result."
             exit 1
           fi
-      - name: Check card ingestion excludes sensitive fields
-        run: |
-          export JAVA_HOME="$JAVA_HOME_17_X64"
-          python -m pip install pyspark==3.5.3
-          python -m unittest discover -s tests

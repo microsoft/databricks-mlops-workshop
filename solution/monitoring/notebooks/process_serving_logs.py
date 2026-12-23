@@ -178,7 +178,7 @@ except Exception as exc:
 # payload only logs raw inputs, so the features the model used are resolved by transaction_id
 # from the gold source: entity features are columns, and the on-demand features are computed
 # with the same UC functions the model uses (no train/serve skew). The join is provided.
-schema_fqn = f"{catalog_name}.{ml_schema}"
+schema_fqn = ".".join(f"`{part.replace('`', '``')}`" for part in (catalog_name, ml_schema))
 gold_raw = spark.read.table(gold_table).select(
     "transaction_id",
     F.col("amount").cast("double").alias("amount"),
@@ -195,16 +195,16 @@ gold_raw = spark.read.table(gold_table).select(
 
 online = (
     exploded.join(gold_raw, on="transaction_id", how="left")
-    .withColumn("is_night", F.expr(f"{schema_fqn}.ff_is_night(transaction_hour)"))
-    .withColumn("is_online", F.expr(f"{schema_fqn}.ff_is_online(use_chip)"))
-    .withColumn("is_high_risk_mcc", F.expr(f"{schema_fqn}.ff_is_high_risk_mcc(mcc)"))
+    .withColumn("is_night", F.call_function(f"{schema_fqn}.ff_is_night", "transaction_hour"))
+    .withColumn("is_online", F.call_function(f"{schema_fqn}.ff_is_online", "use_chip"))
+    .withColumn("is_high_risk_mcc", F.call_function(f"{schema_fqn}.ff_is_high_risk_mcc", "mcc"))
     .withColumn(
         "amount_to_income_ratio",
-        F.expr(f"{schema_fqn}.ff_amount_to_income_ratio(amount, yearly_income)"),
+        F.call_function(f"{schema_fqn}.ff_amount_to_income_ratio", "amount", "yearly_income"),
     )
     .withColumn(
         "amount_to_credit_limit_ratio",
-        F.expr(f"{schema_fqn}.ff_amount_to_credit_limit_ratio(amount, credit_limit)"),
+        F.call_function(f"{schema_fqn}.ff_amount_to_credit_limit_ratio", "amount", "credit_limit"),
     )
     .select(
         "transaction_id",
